@@ -8,7 +8,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
 
-# Configuration
+# ==========================================
+# CONFIGURATION
+# ==========================================
+
 APP_NAME = "BRIEFLY AI"
 TAGLINE = "Think clearer. Read less."
 MODEL = "gemini-3.5-flash-lite"
@@ -25,6 +28,7 @@ Requirements:
 3. Avoid unnecessary repetition.
 4. Extract 3 to 5 important key points.
 5. Do not invent information.
+6. Keep the summary shorter than the original text whenever possible.
 
 TEXT:
 {text}
@@ -41,6 +45,10 @@ KEY POINTS:
 """
 
 
+# ==========================================
+# DISPLAY
+# ==========================================
+
 def display_banner():
     print("\n" + "=" * 52)
     print(f"             {APP_NAME}")
@@ -49,6 +57,10 @@ def display_banner():
     print("          AI-Powered Text Summarizer")
     print("-" * 52)
 
+
+# ==========================================
+# INPUT VALIDATION
+# ==========================================
 
 def validate_input(file_path):
     path = Path(file_path)
@@ -65,7 +77,10 @@ def validate_input(file_path):
     if path.stat().st_size == 0:
         raise ValueError("The input file is empty.")
 
-    text = path.read_text(encoding="utf-8").strip()
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except UnicodeDecodeError:
+        raise ValueError("The input file must use UTF-8 encoding.")
 
     if not text:
         raise ValueError("The input file contains no readable text.")
@@ -73,9 +88,43 @@ def validate_input(file_path):
     return text
 
 
+# ==========================================
+# TEXT STATISTICS
+# ==========================================
+
 def get_word_count(text):
     return len(text.split())
 
+
+def display_statistics(original_words, summary_words):
+    print("\nSUMMARY STATISTICS")
+    print("-" * 35)
+
+    print(f"Original words   : {original_words}")
+    print(f"Output words     : {summary_words}")
+
+    if original_words == 0:
+        print("Word comparison : Not available")
+        return
+
+    difference = (
+        (original_words - summary_words) / original_words
+    ) * 100
+
+    if difference > 0:
+        print(f"Word reduction   : {difference:.1f}%")
+    elif difference < 0:
+        print(
+            f"Word difference  : {abs(difference):.1f}% "
+            "longer than original"
+        )
+    else:
+        print("Word difference  : No change")
+
+
+# ==========================================
+# GEMINI AI INTEGRATION
+# ==========================================
 
 def generate_summary(text, length):
     load_dotenv()
@@ -84,7 +133,8 @@ def generate_summary(text, length):
 
     if not api_key:
         raise ValueError(
-            "Gemini API key not found. Configure GEMINI_API_KEY in .env."
+            "Gemini API key not found. "
+            "Configure GEMINI_API_KEY in your .env file."
         )
 
     client = genai.Client(api_key=api_key)
@@ -108,26 +158,33 @@ def generate_summary(text, length):
     return response.text.strip()
 
 
+# ==========================================
+# EXPORT SUMMARIES
+# ==========================================
+
 def save_summary(summary, input_file, length, output_format):
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     file_name = f"briefly_{length}_{timestamp}"
 
     extension = "md" if output_format == "markdown" else "txt"
+
     output_path = OUTPUT_DIR / f"{file_name}.{extension}"
 
     if output_format == "markdown":
         content = (
-            f"# Briefly AI Summary\n\n"
+            "# Briefly AI Summary\n\n"
             f"**Source:** {Path(input_file).name}\n\n"
             f"**Summary length:** {length.title()}\n\n"
             f"**Generated:** {datetime.now():%Y-%m-%d %H:%M}\n\n"
-            f"---\n\n{summary}\n"
+            "---\n\n"
+            f"{summary}\n"
         )
+
     else:
         content = (
-            f"BRIEFLY AI SUMMARY\n"
+            "BRIEFLY AI SUMMARY\n"
             f"{'=' * 45}\n"
             f"Source: {Path(input_file).name}\n"
             f"Length: {length.title()}\n\n"
@@ -138,6 +195,10 @@ def save_summary(summary, input_file, length, output_format):
 
     return output_path
 
+
+# ==========================================
+# MAIN APPLICATION
+# ==========================================
 
 def main():
     parser = argparse.ArgumentParser(
@@ -176,7 +237,10 @@ def main():
         print(f"Original words   : {original_words}")
         print(f"Summary length   : {args.length.title()}")
 
-        summary = generate_summary(original_text, args.length)
+        summary = generate_summary(
+            original_text,
+            args.length
+        )
 
         print("\n" + "=" * 52)
         print("                 YOUR SUMMARY")
@@ -185,16 +249,11 @@ def main():
         print("=" * 52)
 
         summary_words = get_word_count(summary)
-        reduction = (
-            (1 - summary_words / original_words) * 100
-            if original_words else 0
-        )
 
-        print("\nSUMMARY STATISTICS")
-        print("-" * 35)
-        print(f"Original words   : {original_words}")
-        print(f"Output words     : {summary_words}")
-        print(f"Word reduction   : {reduction:.1f}%")
+        display_statistics(
+            original_words,
+            summary_words
+        )
 
         if args.export != "none":
             output_path = save_summary(
