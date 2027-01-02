@@ -1,97 +1,226 @@
-﻿import os
+﻿
 import argparse
+import os
+import sys
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
 from google import genai
 
-load_dotenv()
-
+# Configuration
+APP_NAME = "BRIEFLY AI"
+TAGLINE = "Think clearer. Read less."
 MODEL = "gemini-3.5-flash-lite"
+OUTPUT_DIR = Path("outputs")
 
-def summarize_text(text, length):
-    api_key = os.getenv("GEMINI_API_KEY")
+PROMPT_TEMPLATE = """
+You are a professional text summarization assistant.
 
-    if not api_key:
-        raise ValueError("Gemini API key is missing. Check your .env file.")
+Create a {length} summary of the following text.
 
-    length_guide = {
-        "short": "Write a concise summary in 2-3 sentences.",
-        "medium": "Write a clear summary in 5-7 sentences.",
-        "long": "Write a detailed summary covering all important ideas."
-    }
-
-    prompt = f"""
-You are Briefly AI, a professional text summarization assistant.
-
-Summarize the following text.
-{length_guide[length]}
-
-After the summary, provide 3-5 important key points.
-Use clear headings and simple language.
-Do not invent information that is not in the original text.
+Requirements:
+1. Preserve the original meaning and important facts.
+2. Use clear, natural language.
+3. Avoid unnecessary repetition.
+4. Extract 3 to 5 important key points.
+5. Do not invent information.
 
 TEXT:
 {text}
+
+Format your response as:
+
+SUMMARY:
+[Your summary]
+
+KEY POINTS:
+- Point 1
+- Point 2
+- Point 3
 """
 
+
+def display_banner():
+    print("\n" + "=" * 52)
+    print(f"             {APP_NAME}")
+    print(f"          {TAGLINE}")
+    print("=" * 52)
+    print("          AI-Powered Text Summarizer")
+    print("-" * 52)
+
+
+def validate_input(file_path):
+    path = Path(file_path)
+
+    if not path.exists():
+        raise FileNotFoundError(f"File not found: {path}")
+
+    if not path.is_file():
+        raise ValueError("The provided path is not a file.")
+
+    if path.suffix.lower() != ".txt":
+        raise ValueError("Only .txt files are supported.")
+
+    if path.stat().st_size == 0:
+        raise ValueError("The input file is empty.")
+
+    text = path.read_text(encoding="utf-8").strip()
+
+    if not text:
+        raise ValueError("The input file contains no readable text.")
+
+    return text
+
+
+def get_word_count(text):
+    return len(text.split())
+
+
+def generate_summary(text, length):
+    load_dotenv()
+
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    if not api_key:
+        raise ValueError(
+            "Gemini API key not found. Configure GEMINI_API_KEY in .env."
+        )
+
     client = genai.Client(api_key=api_key)
+
+    prompt = PROMPT_TEMPLATE.format(
+        length=length,
+        text=text
+    )
+
+    print("\n[1/2] Connecting to Gemini AI...")
+    print("[2/2] Generating your summary...\n")
+
     response = client.models.generate_content(
         model=MODEL,
         contents=prompt
     )
 
     if not response.text:
-        raise RuntimeError("The AI returned an empty response.")
+        raise RuntimeError("Gemini returned an empty response.")
 
-    return response.text
+    return response.text.strip()
+
+
+def save_summary(summary, input_file, length, output_format):
+    OUTPUT_DIR.mkdir(exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    file_name = f"briefly_{length}_{timestamp}"
+
+    extension = "md" if output_format == "markdown" else "txt"
+    output_path = OUTPUT_DIR / f"{file_name}.{extension}"
+
+    if output_format == "markdown":
+        content = (
+            f"# Briefly AI Summary\n\n"
+            f"**Source:** {Path(input_file).name}\n\n"
+            f"**Summary length:** {length.title()}\n\n"
+            f"**Generated:** {datetime.now():%Y-%m-%d %H:%M}\n\n"
+            f"---\n\n{summary}\n"
+        )
+    else:
+        content = (
+            f"BRIEFLY AI SUMMARY\n"
+            f"{'=' * 45}\n"
+            f"Source: {Path(input_file).name}\n"
+            f"Length: {length.title()}\n\n"
+            f"{summary}\n"
+        )
+
+    output_path.write_text(content, encoding="utf-8")
+
+    return output_path
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Briefly AI - Think clearer. Read less."
+        description="Briefly AI - Intelligent text summarization"
     )
-    parser.add_argument("file", help="Path to the text file")
+
+    parser.add_argument(
+        "file",
+        help="Path to the .txt file to summarize"
+    )
+
     parser.add_argument(
         "--length",
         choices=["short", "medium", "long"],
         default="medium",
-        help="Choose summary length"
+        help="Summary length (default: medium)"
+    )
+
+    parser.add_argument(
+        "--export",
+        choices=["txt", "markdown", "none"],
+        default="markdown",
+        help="Output format (default: markdown)"
     )
 
     args = parser.parse_args()
-    file_path = Path(args.file)
 
-    if not file_path.is_file():
-        print(f"Error: File not found: {file_path}")
-        return
+    display_banner()
 
     try:
-        text = file_path.read_text(encoding="utf-8").strip()
+        original_text = validate_input(args.file)
 
-        if not text:
-            print("Error: The input file is empty.")
-            return
+        original_words = get_word_count(original_text)
+
+        print(f"Input file       : {Path(args.file).name}")
+        print(f"Original words   : {original_words}")
+        print(f"Summary length   : {args.length.title()}")
+
+        summary = generate_summary(original_text, args.length)
 
         print("\n" + "=" * 52)
-        print("                 BRIEFLY AI")
-        print("          Think clearer. Read less.")
+        print("                 YOUR SUMMARY")
         print("=" * 52)
-        print(f"\nSummary length: {args.length.title()}")
-        print("\nGenerating your summary...\n")
+        print(summary)
+        print("=" * 52)
 
-        result = summarize_text(text, args.length)
+        summary_words = get_word_count(summary)
+        reduction = (
+            (1 - summary_words / original_words) * 100
+            if original_words else 0
+        )
 
-        print("-" * 52)
-        print(result)
-        print("-" * 52)
-        print("\nSummary generated successfully!")
+        print("\nSUMMARY STATISTICS")
+        print("-" * 35)
+        print(f"Original words   : {original_words}")
+        print(f"Output words     : {summary_words}")
+        print(f"Word reduction   : {reduction:.1f}%")
+
+        if args.export != "none":
+            output_path = save_summary(
+                summary,
+                args.file,
+                args.length,
+                args.export
+            )
+
+            print(f"\nExported to      : {output_path.resolve()}")
+
+        print("\nBriefly AI completed successfully!")
+
+    except FileNotFoundError as error:
+        print(f"\nINPUT ERROR: {error}")
+        sys.exit(1)
+
+    except (ValueError, RuntimeError) as error:
+        print(f"\nAPPLICATION ERROR: {error}")
+        sys.exit(1)
 
     except Exception as error:
-        print(f"\nSomething went wrong: {error}")
-        print("Please check your internet connection and API configuration.")
+        print(f"\nUNEXPECTED ERROR: {error}")
+        print("Check your internet connection and Gemini API settings.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
     main()
-
