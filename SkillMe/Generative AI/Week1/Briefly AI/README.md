@@ -160,7 +160,7 @@ This project provided practical experience with:
 
 **Program:** SkillMe Generative AI Internship  
 **Project:** Week 1 – AI Text Summarization  
-**Developer:** Supreeth Sai
+**Developer:** B.Supreeth Sai
 
 ## License
 
