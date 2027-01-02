@@ -6,14 +6,14 @@
 ## Features
 
 - AI-powered text summarization using Google Gemini
-- Three summary lengths: Short, Medium, and Long
-- Automatic extraction of important key points
-- Text file input with validation
+- Short, Medium, and Long summary options
+- Automatic key-point extraction
+- Text file input and validation
 - Summary statistics and word-count analysis
-- Export summaries as TXT or Markdown files
-- Option to display summaries without exporting
+- Export summaries as TXT or Markdown
+- Display summaries without exporting
 - Secure API key management using environment variables
-- Clear command-line interface
+- Command-line interface
 - Error handling for common input and API issues
 
 ## Technology Stack
@@ -27,13 +27,11 @@
 
 ```text
 Briefly AI/
-│
 ├── main.py
 ├── sample.txt
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore
-│
 └── outputs/
     └── Generated summaries
 ```
@@ -84,7 +82,7 @@ Replace the placeholder with your own Gemini API key.
 
 ## Usage
 
-Run the application with a text file:
+Run the application:
 
 ```bash
 python main.py sample.txt
@@ -92,21 +90,9 @@ python main.py sample.txt
 
 ### Choose summary length
 
-Short:
-
 ```bash
 python main.py sample.txt --length short
-```
-
-Medium:
-
-```bash
 python main.py sample.txt --length medium
-```
-
-Long:
-
-```bash
 python main.py sample.txt --length long
 ```
 
@@ -130,7 +116,7 @@ Display without exporting:
 python main.py sample.txt --length long --export none
 ```
 
-Generated summaries are saved automatically in the `outputs/` directory when exporting is enabled.
+Generated summaries are saved in the `outputs/` directory when exporting is enabled.
 
 ## Demo Results
 
@@ -146,8 +132,6 @@ The application successfully generated a summary, extracted four key points, dis
 
 ## Learning Outcomes
 
-This project provided practical experience with:
-
 - Python application development
 - Generative AI integration
 - Gemini API communication
@@ -159,8 +143,10 @@ This project provided practical experience with:
 
 ## Internship
 
-**Program:** SkillMe Generative AI Internship  
-**Project:** Week 1 – AI Text Summarization  
+**Program:** SkillMe Generative AI Internship
+
+**Project:** Week 1 – AI Text Summarization
+
 **Developer:** Supreeth Sai
 
 ## License
