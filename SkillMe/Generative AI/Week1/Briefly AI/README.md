@@ -92,19 +92,19 @@ python main.py sample.txt
 
 ### Choose summary length
 
-Short summary:
+Short:
 
 ```bash
 python main.py sample.txt --length short
 ```
 
-Medium summary:
+Medium:
 
 ```bash
 python main.py sample.txt --length medium
 ```
 
-Long summary:
+Long:
 
 ```bash
 python main.py sample.txt --length long
@@ -112,13 +112,13 @@ python main.py sample.txt --length long
 
 ### Choose export format
 
-Export as Markdown (default):
+Markdown (default):
 
 ```bash
 python main.py sample.txt --length medium --export markdown
 ```
 
-Export as plain text:
+Plain text:
 
 ```bash
 python main.py sample.txt --length short --export txt
@@ -132,16 +132,17 @@ python main.py sample.txt --length long --export none
 
 Generated summaries are saved automatically in the `outputs/` directory when exporting is enabled.
 
-## Example Output
+## Demo Results
 
-The application displays:
+Tested using `sample_long.txt` with Medium summary length.
 
-- Original word count
-- Generated summary
-- Important key points
-- Summary word count
-- Word reduction percentage
-- Exported file location
+| Metric | Result |
+|---|---:|
+| Original text | 229 words |
+| Generated output | 153 words |
+| Word reduction | **33.2%** |
+
+The application successfully generated a summary, extracted four key points, displayed statistics, and exported the result as a Markdown file.
 
 ## Learning Outcomes
 
@@ -160,7 +161,7 @@ This project provided practical experience with:
 
 **Program:** SkillMe Generative AI Internship  
 **Project:** Week 1 – AI Text Summarization  
-**Developer:** B.Supreeth Sai
+**Developer:** Supreeth Sai
 
 ## License
 
